@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ER | Studio Barbershop — Agenda tu cita</title>
+<style>
+body{margin:0;background:#0d0d0d;color:#f5f0e6;font-family:Arial,sans-serif}.wrap{max-width:850px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center}a{color:#d6b36a}.hero{text-align:center;padding:60px 0 30px}.gold{color:#d6b36a}.card{background:#171717;border:1px solid #333;border-radius:18px;padding:25px}label{display:block;margin:14px 0 7px;font-weight:bold}input,select,textarea{width:100%;padding:13px;border-radius:9px;border:1px solid #444;background:#0f0f0f;color:#fff;font-size:16px;box-sizing:border-box}textarea{min-height:80px}button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:9px;background:#d6b36a;color:#111;font-weight:bold;font-size:16px;cursor:pointer}.msg{margin-top:15px;padding:12px;border-radius:9px}.ok{background:#17351f}.err{background:#3a1717}
+</style>
+</head><body><div class="wrap">
+<header><b>ER | STUDIO BARBERSHOP</b><a href="admin.html">Administrador</a></header>
+<section class="hero"><div class="gold">CUAUTLA · MORELOS</div><h1>Agenda tu cita</h1><p>Av. Insurgentes 571, Guadalupe Victoria, 62746 Cuautla, Mor.</p></section>
+<section class="card"><h2>Reserva tu horario</h2><form id="f">
+<label>Fecha</label><input id="date" type="date" required>
+<label>Hora</label><select id="time" required><option value="">Selecciona una hora</option></select>
+<label>Nombre</label><input id="name" maxlength="100" required>
+<label>Teléfono</label><input id="phone" maxlength="30" required>
+<label>Correo (opcional)</label><input id="email" type="email">
+<label>Servicio</label><select id="service" required><option value="">Selecciona</option><option>Corte</option><option>Barba</option><option>Corte + barba</option><option>Otro</option></select>
+<label>Notas (opcional)</label><textarea id="notes" maxlength="1000"></textarea>
+<button id="btn">Agendar cita</button><div id="msg"></div></form></section></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db=supabase.createClient("https://ypekdlqfnwfwnxdqrxum.supabase.co","sb_publishable_6O_8gWQFnoAeDwYqmb1CrQ_W2-HL7-n");
+const slots=["10:00","10:30","11:00","11:30","12:00","12:30","13:00","13:30","14:00","14:30","16:00","16:30","17:00","17:30","18:00","18:30","19:00","19:30","20:00"];
+const date=document.querySelector("#date"),time=document.querySelector("#time"),msg=document.querySelector("#msg");
+function today(){let d=new Date();d=new Date(d-d.getTimezoneOffset()*60000);return d.toISOString().slice(0,10)}
+date.min=today();date.value=today();
+async function loadSlots(){time.innerHTML='<option value="">Selecciona una hora</option>';const r=await db.from("appointments").select("appointment_time,status").eq("appointment_date",date.value).neq("status","cancelada");if(r.error){console.error(r.error);return}const taken=new Set((r.data||[]).map(x=>String(x.appointment_time).slice(0,5)));slots.filter(x=>!taken.has(x)).forEach(x=>{const o=document.createElement("option");o.value=x;o.textContent=x;time.appendChild(o)})}
+date.onchange=loadSlots;loadSlots();
+document.querySelector("#f").onsubmit=async e=>{e.preventDefault();const btn=document.querySelector("#btn");btn.disabled=true;
+const payload={appointment_date:date.value,appointment_time:time.value,customer_name:document.querySelector("#name").value.trim(),phone:document.querySelector("#phone").value.trim(),email:document.querySelector("#email").value.trim()||null,service:document.querySelector("#service").value,notes:document.querySelector("#notes").value.trim()||null};
+const r=await db.from("appointments").insert(payload);if(r.error){msg.className="msg err";msg.textContent=r.error.code==="23505"?"Ese horario ya fue ocupado. Elige otro.":"No se pudo guardar la cita.";await loadSlots()}else{msg.className="msg ok";msg.textContent="¡Cita agendada correctamente!";e.target.reset();date.value=today();await loadSlots()}btn.disabled=false};
+</script></body></html>
